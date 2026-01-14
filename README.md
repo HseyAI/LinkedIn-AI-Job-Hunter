@@ -1,1 +1,65 @@
-🤖 LinkedIn AI Job Hunter: Direct-Scrape AI Matcher (No Third-Party APIs)An advanced, independent n8n workflow that automates the entire job-hunting lifecycle. Unlike other solutions that rely on expensive third-party scraping services like Apify or PhantomBuster, this workflow interacts directly with LinkedIn using native HTTP requests and session authentication.💎 The Highlight: Native & IndependentZero Third-Party Scrapers: No dependency on Apify, ScrapingBee, or paid LinkedIn APIs.No Extra Costs: Eliminates monthly subscriptions for external scraping platforms.Direct Session Interaction: Uses authenticated cookies to fetch 25+ jobs per page exactly as you see them in your browser.Reduced Latency: Direct communication with LinkedIn ensures faster data retrieval without middle-man API delays.🛠️ Detailed Node Breakdown1. User Interface & Data InputOn Form Submission: Provides a clean UI for the user to define search parameters (Keywords, Indian States/Cities, and Search Count).Download & Extract Resume: Automatically pulls your latest resume from Google Drive and parses the PDF text for the AI engine.2. Core Scraping EngineCreate Search URL: A custom JavaScript Code Node that constructs a complex LinkedIn Boolean search URL, including pagination logic (start=0, 25, 50...) to bypass the "5-link limit" of guest views.Fetch Jobs from LinkedIn: The heart of the workflow. A raw HTTP Request node configured with your li_at session cookie to pull live search results.Extract Job Links: An HTML Node that parses the DOM to isolate specific job listing URLs.3. AI Analysis & GuardrailsAI Agent (GPT-4o): Acts as a "Technical Recruiter." It analyzes the raw job description against your resume and generates a structured JSON report.Google Sheets Lookup: A critical guardrail that checks your spreadsheet for existing links to prevent redundant processing of the same job.Wait Node: Implements a 20-second delay (Human-Behavior Simulation) to ensure your account remains safe from automated-behavior detection.4. Notification LayerScore Filter: A conditional IF Node that only proceeds if the AI match score is $>= 65\%$.Telegram Alert: Sends a rich-text message with the Title, Company, Matching Score, and a direct "Apply" link.🚀 How It Works (Step-by-Step)Trigger: You fill out the n8n form with your desired job title (e.g., "GenAI Developer") and location (e.g., "Bengaluru").Authentication: The workflow uses your li_at cookie to simulate a logged-in browser session.Extraction: It crawls multiple pages of LinkedIn results, extracting the hidden job IDs.Intelligence: For every new job found, the AI reads the description and scores your fit.Reporting: High-scoring leads are saved to Google Sheets and messaged to you on Telegram instantly.🛡️ Anti-Ban Best PracticesThis workflow is designed to be safe:Wait Nodes: Mimics the speed of a human recruiter.Standard Headers: Uses real browser User-Agents to blend in with normal web traffic.Rate Limiting: It is recommended not to exceed 50 jobs per day to maintain account health.
+# 🤖 LinkedIn AI Job Hunter: Direct-Scrape Automator
+
+A high-performance, independent **n8n workflow** that automates the job search and application analysis process. This project is unique because it interacts **directly with LinkedIn’s native interface**, completely eliminating the need for expensive third-party scraping APIs like Apify, ScrapingBee, or PhantomBuster.
+
+## 💎 The Highlight: No-Cost Infrastructure
+
+* **Zero Third-Party API Fees:** Unlike traditional scrapers, this uses native HTTP requests to fetch live data.
+* **Direct LinkedIn Interaction:** Leverages your existing browser session (`li_at` cookie) to act as a real user, ensuring the most accurate and up-to-date results.
+* **AI-Driven Intelligence:** Uses GPT-4o to act as a virtual technical recruiter, scoring every job against your specific resume.
+
+---
+
+## 🛠️ Detailed Node Explanation
+
+### 1. Input & Trigger Layer
+
+* **On Form Submission:** A user-friendly trigger that captures your search criteria: Job Keywords, Location (e.g., Bengaluru, Chennai), Experience Level, and Search Count.
+* **Download & Extract Resume:** Automatically pulls your latest resume PDF from **Google Drive** and converts it to text for AI comparison.
+
+### 2. Native Scraping Engine
+
+* **Create Search URL:** A custom **JavaScript Node** that builds the LinkedIn search query. It includes advanced pagination logic to handle large search requests beyond the standard "guest view" limits.
+* **Fetch Jobs from LinkedIn:** Performs a direct `GET` request using your session headers to retrieve the latest job listings.
+* **Extract Job Links:** Uses **HTML Parsing** to identify and isolate individual job posting URLs.
+
+### 3. Smart Processing Loop
+
+* **Loop Over Items & Wait:** To protect your account, the workflow processes jobs one by one with a **20-second delay**, mimicking natural human browsing behavior.
+* **Duplicate Checker (If Node):** Before using AI, the workflow checks your **Google Sheet** to see if you've already analyzed this job. This prevents duplicate alerts and saves AI tokens.
+* **Fetch & Parse Job Page:** Scrapes the full job description, company name, and location from the specific job page.
+
+### 4. Analysis & Alerts
+
+* **AI Agent (GPT-4o):** Compares the job requirements against your resume. It outputs a `job_matching_score` and a detailed "Analysis" of your fit.
+* **Append to Sheet:** Logs every new job, its score, and the AI analysis into a centralized Google Sheet.
+* **Telegram Alert:** Sends a real-time notification to your phone for any job with a match score **>= 65%**.
+
+---
+
+## 🚀 Setup & Installation
+
+### Prerequisites
+
+* **n8n Instance** (Cloud or Desktop)
+* **OpenAI API Key** (for job matching)
+* **Google Drive & Sheets Access**
+* **Telegram Bot** (via @BotFather)
+
+### Authenticating with LinkedIn (The "Native" Secret)
+
+To get the best results without being blocked:
+
+1. Log into LinkedIn in your browser.
+2. Open **Developer Tools** (F12) -> **Application** -> **Cookies**.
+3. Copy the value of the **`li_at`** cookie.
+4. In the `Fetch Jobs` node, add a Header: `Cookie: li_at=YOUR_COPIED_VALUE;`.
+
+---
+
+## 🛡️ Best Practices for Account Safety
+
+* **Don't Over-Scrape:** Stick to a `Search Count` of 25-50 jobs per day.
+* **Maintain the Wait Node:** Do not reduce the 20-second wait time; it is essential to mimic human interaction and avoid being flagged as a bot.
+
+---
