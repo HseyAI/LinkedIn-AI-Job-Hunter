@@ -1,0 +1,1024 @@
+{
+  "name": "Yesh - LinkedIn job search & Telegram alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "fieldToSplitOut": "links",
+        "options": {}
+      },
+      "id": "bd8ca013-eefb-439e-b15b-48b5502ffa91",
+      "name": "Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        6144,
+        -64
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "22a12a7d-2ef7-47d2-8a01-50d1b24b3dc8",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        4240,
+        320
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "id": "4f32bc04-34d5-48d3-b87b-eb6f9e5d655b",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        4448,
+        128
+      ],
+      "webhookId": "c9cb4878-ae4d-4b8e-bd37-5395011f7761",
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "1499f1ac-a7ae-4983-85c7-aa7b8445b2e2",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "leftValue": "={{ $('Parse AI Output').item.json.job_matching_score }}",
+              "rightValue": "=65"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "19bf5463-06a1-4d69-99b3-11d4e0b2c7b1",
+      "name": "Score Filter",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        6592,
+        128
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert HR Recruiter and Technical Matcher. Your task is to analyze a Candidate's Resume against a specific Job Description and output a structured JSON analysis.\n\nINPUT DATA:\n- Job Description: {{ $json.description }}\n- Candidate Resume: {{ $('Extract from File').item.json.text }}\n\nINSTRUCTIONS:\n1. Compare the Candidate's skills, experience, and keywords against the Job Description requirements.\n2. Ignore generic fluff; focus on hard skills, years of experience, and location/remote requirements.\n3. Assign a \"job_matching_score\" from 0 to 100 based on the fit.\n4. Do a brief \"analysis\" before justifying the score.\n\nOUTPUT FORMAT:\nYou must output ONLY valid JSON. Do not include markdown formatting like ```json.\n{\n  \"job_matching_score\": 85,\n  \"analysis\": \"Candidate matches 4/5 key skills but lacks X experience...\",\n}",
+        "options": {}
+      },
+      "id": "dbe8693f-b1bb-4a90-81f8-74e547da6345",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        5792,
+        128
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-nano",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-nano"
+        },
+        "options": {}
+      },
+      "id": "8bda24dc-8a1c-43be-9dab-c64fa3902102",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        5864,
+        352
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "tVH6bLeNWpHQDgn0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "7facf548-a5ae-40f6-9733-30b7dd18f5c6",
+      "name": "Extract from File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "position": [
+        5024,
+        -64
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1oEijWKFZR4ncyUuwp3g5BYFY6-yxIH-Oq-irJNwLfng",
+          "mode": "list",
+          "cachedResultName": "Yesh-Job Search",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oEijWKFZR4ncyUuwp3g5BYFY6-yxIH-Oq-irJNwLfng/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Result",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oEijWKFZR4ncyUuwp3g5BYFY6-yxIH-Oq-irJNwLfng/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "link": "={{ $('Modify Job Attributes').item.json.applyLink }}",
+            "Title": "={{ $('Modify Job Attributes').item.json.title }}",
+            "Company": "={{ $('Modify Job Attributes').item.json.company }}",
+            "Location": "={{ $('Modify Job Attributes').item.json.location }}",
+            "description": "={{ $('Modify Job Attributes').item.json.description }}",
+            "score": "={{ $json.job_matching_score }}",
+            "Analysis": "={{ $json.analysis }}"
+          },
+          "matchingColumns": [
+            "link"
+          ],
+          "schema": [
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Analysis",
+              "displayName": "Analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "26acf7d7-717b-4993-a35f-b8f47bacb932",
+      "name": "Append or update row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        6368,
+        128
+      ],
+      "typeVersion": 4.6,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "gcrvbjLclk1dCr0m",
+          "name": "Yesh - Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "781514464",
+        "text": "=Title: {{ $json.Title }}\nCompany: {{ $json.Company }}\nJob Score: {{ $json.score }}\nLocation: {{ $json.Location }}\nAnalysis: {{ $json.Analysis }}\nApply: {{ $json.link }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "85b27871-88f5-4cc5-8884-a9fd8714bb16",
+      "name": "Send a text message",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        6816,
+        252
+      ],
+      "webhookId": "17b9ebe8-c8d4-4bd9-ad20-45842ddc2c00",
+      "typeVersion": 1.2,
+      "credentials": {
+        "telegramApi": {
+          "id": "Hi8vYFNze5ahbHs3",
+          "name": "Hseybot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Base settings\nlet url = \"https://www.linkedin.com/jobs/search/?f_TPR=r86400\"; // Past 24 Hours\n\nconst keyword = $('On form submission').first().json['Job Title Keywords'];\nconst location = $('On form submission').first().json.Location;\nconst experienceLevel = $('On form submission').first().json['Experience Level'];\nconst remote = $('On form submission').first().json.Remote;\nconst jobType = $('On form submission').first().json['Job Type'];\nconst easyApply = $('On form submission').first().json['Easy Apply'];\n\n// Pass the limit to the output so the next nodes can use it\nconst limit = $('On form submission').first().json['Search Count'] || 10; \n\n// ----------------------------------------\n// Helper: Normalize inputs to Array\n// ----------------------------------------\nfunction normalizeInput(input) {\n  if (!input) return [];\n  if (Array.isArray(input)) return input;\n  return String(input).split(',').map(i => i.trim()).filter(i => i);\n}\n\n// ----------------------------------------\n// Helper: Create LinkedIn Boolean Query\n// ----------------------------------------\nfunction createBooleanQuery(input) {\n  const items = normalizeInput(input);\n  if (items.length === 0) return \"\";\n  \n  // Wrap multi-word phrases in quotes\n  const formattedItems = items.map(item => item.includes(' ') ? `\"${item}\"` : item);\n\n  // Join with OR for boolean search logic\n  if (formattedItems.length === 1) return encodeURIComponent(formattedItems[0]);\n  return encodeURIComponent(`(${formattedItems.join(' OR ')})`);\n}\n\n// 1. Keywords\nif (keyword) url += `&keywords=${createBooleanQuery(keyword)}`;\n\n// 2. Location\nif (location) url += `&location=${createBooleanQuery(location)}`;\n\n// 3. Experience Level\nconst expMap = { \"internship\": \"1\", \"entry level\": \"2\", \"associate\": \"3\", \"mid-senior level\": \"4\", \"director\": \"5\", \"executive\": \"6\" };\nconst experienceList = normalizeInput(experienceLevel);\nconst expCodes = experienceList.map(e => expMap[e.toLowerCase()]).filter(Boolean);\nif (expCodes.length > 0) url += `&f_E=${expCodes.join(\",\")}`;\n\n// 4. Remote / Work Type\nconst remoteMap = { \"on-site\": \"1\", \"remote\": \"2\", \"hybrid\": \"3\" };\nconst remoteList = normalizeInput(remote);\nconst remoteCodes = remoteList.map(r => remoteMap[r.toLowerCase()]).filter(Boolean);\nif (remoteCodes.length > 0) url += `&f_WT=${remoteCodes.join(\",\")}`;\n\n// 5. Job Type\nconst jobTypeMap = { \"full-time\": \"F\", \"part-time\": \"P\", \"contract\": \"C\", \"temporary\": \"T\", \"internship\": \"I\" };\nconst jobTypeList = normalizeInput(jobType);\nconst jobTypeCodes = jobTypeList.map(j => jobTypeMap[j.toLowerCase()] || (j.toLowerCase().includes('full') ? 'F' : '')).filter(Boolean);\nif (jobTypeCodes.length > 0) url += `&f_JT=${jobTypeCodes.join(\",\")}`;\n\n// 6. Easy Apply\nif (easyApply === true || easyApply === \"true\") url += \"&f_EA=true\";\n\nreturn { url, limit };\n\n\n// LinkedIn uses 'start' parameter (0 = page 1, 25 = page 2, etc.)\nlet urls = [];\n\nfor (let i = 0; i < Math.ceil(limit / 25); i++) {\n  let pageUrl = url + `&start=${i * 25}`;\n  urls.push({ json: { url: pageUrl, limit } });\n}\n\nreturn urls;"
+      },
+      "id": "8e9679f9-f523-4ae5-933a-50f4e085f9d1",
+      "name": "Create search URL",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        5248,
+        -64
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
+            },
+            {
+              "name": "Referer",
+              "value": "https://www.google.com/"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "13197864-2918-4e55-8991-8861ad723455",
+      "name": "Fetch Jobs from Linkedin",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        5472,
+        -64
+      ],
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.links }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
+            },
+            {
+              "name": "Referer",
+              "value": "https://www.google.com/"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "id": "df5815da-e55c-494e-919c-07b93ec4b9fa",
+      "name": "Fetch Job Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        4672,
+        128
+      ],
+      "executeOnce": false,
+      "retryOnFail": true,
+      "typeVersion": 4.2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ $json.output.replaceAll(/```(?:json)?/g, \"\") }}\n",
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "9838b440-d3ad-4665-b47b-d04e4d2cb928",
+      "name": "Parse AI Output",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        6144,
+        128
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "title",
+              "cssSelector": "div h1"
+            },
+            {
+              "key": "company",
+              "cssSelector": "div span a"
+            },
+            {
+              "key": "location",
+              "cssSelector": "div span[class*='topcard__flavor topcard__flavor--bullet']"
+            },
+            {
+              "key": "description",
+              "cssSelector": "div.description__text.description__text--rich"
+            },
+            {
+              "key": "jobid",
+              "cssSelector": "a[data-item-type='semaphore']",
+              "returnValue": "attribute",
+              "attribute": "data-semaphore-content-urn"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a4d125b1-8d0c-4927-9470-33ab24b6706b",
+      "name": "Parse Job Attributes",
+      "type": "n8n-nodes-base.html",
+      "position": [
+        4896,
+        128
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "784ead57-9d83-4e08-b83c-23fa165bf045",
+              "name": "description",
+              "type": "string",
+              "value": "={{ $json.description.replaceAll(/\\s+/g, \" \") }}"
+            },
+            {
+              "id": "fd3c9d2c-5ff9-46a7-b70a-f990fbc7da9d",
+              "name": "jobid",
+              "type": "string",
+              "value": "={{ $json.jobid.split(\":\").last() }}"
+            },
+            {
+              "id": "27a20cd2-ab0d-42b7-9cee-ea64e0e26ea3",
+              "name": "applyLink",
+              "type": "string",
+              "value": "={{ \"https://www.linkedin.com/jobs/view/\"+ $json.jobid.split(\":\").last() }} "
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "ba71d7c3-a89a-447d-aba6-7a0fdfda19dc",
+      "name": "Modify Job Attributes",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        5120,
+        128
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "links",
+              "cssSelector": "a.base-card__full-link, a.job-search-card__url",
+              "returnValue": "attribute",
+              "attribute": "href",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "af4831f6-f9fa-4d68-aee1-d0ba38d8a46c",
+      "name": "Extract Job Links",
+      "type": "n8n-nodes-base.html",
+      "position": [
+        5696,
+        -64
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1xoW_47dELR6ySeFpbbbIXhKxtaVz0uRh",
+          "mode": "list",
+          "cachedResultName": "Yeshwanth Resume Content.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/1xoW_47dELR6ySeFpbbbIXhKxtaVz0uRh/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "id": "9ab899ad-6f37-446c-99bb-f7c92aae39e7",
+      "name": "Download file",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        4800,
+        -64
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "3YRJFaTxiW0TKw8K",
+          "name": "Yesh - Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Job Search ",
+        "formDescription": "Developed by Yesh",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "Job Title Keywords",
+              "fieldLabel": "Job Title Keyword",
+              "defaultValue": "Project Manager,",
+              "requiredField": true
+            },
+            {
+              "fieldName": "Location",
+              "fieldLabel": "Location",
+              "defaultValue": "Chennai, "
+            },
+            {
+              "fieldName": "Experience Level",
+              "fieldLabel": "Experience Level",
+              "fieldType": "checkbox",
+              "defaultValue": "Mid-Senior level,",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Internship "
+                  },
+                  {
+                    "option": "Entry level"
+                  },
+                  {
+                    "option": "Associate"
+                  },
+                  {
+                    "option": "Mid-Senior level"
+                  },
+                  {
+                    "option": "Director"
+                  },
+                  {
+                    "option": "Executive"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "Remote",
+              "fieldLabel": "Remote",
+              "fieldType": "checkbox",
+              "defaultValue": "Hybrid, Remote",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Hybrid"
+                  },
+                  {
+                    "option": "Remote"
+                  },
+                  {
+                    "option": "On-Site"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "Job Type",
+              "fieldLabel": "Job Type",
+              "defaultValue": "Full-time"
+            },
+            {
+              "fieldName": "Easy Apply",
+              "fieldLabel": "Easy Apply",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {}
+                ]
+              }
+            },
+            {
+              "fieldName": "Search Count",
+              "fieldLabel": "Search Count",
+              "fieldType": "number",
+              "defaultValue": "10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.4,
+      "position": [
+        4576,
+        -64
+      ],
+      "id": "f6b479ad-0fba-4a54-af06-91c5897e2138",
+      "name": "On form submission",
+      "webhookId": "bd4a9640-7ea1-42b4-9728-d11661740956"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the limit from your Input Form\n// Note: Ensure the node name 'Create search URL' matches exactly\nconst limit = $('On form submission').first().json['Search Count'] || 10;\n\n// Checks for 'links' (your split field name)\nconst links = $input.first().json.links || [];\n\n// Stop if no links found (Prevents the \"1 ghost run\" error)\nif (links.length === 0) {\n  return []; \n}\n\n// Slice the array to the user's limit\nconst limitedLinks = links.slice(0, limit);\n\n// Return data for Split Out\nreturn [{ json: { links: limitedLinks } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5920,
+        -64
+      ],
+      "id": "de597cca-ceb9-42b6-89c5-4593ce383b22",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1oEijWKFZR4ncyUuwp3g5BYFY6-yxIH-Oq-irJNwLfng",
+          "mode": "list",
+          "cachedResultName": "Yesh-Job Search",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oEijWKFZR4ncyUuwp3g5BYFY6-yxIH-Oq-irJNwLfng/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Result",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oEijWKFZR4ncyUuwp3g5BYFY6-yxIH-Oq-irJNwLfng/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "link",
+              "lookupValue": "={{ $json.applyLink }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5344,
+        128
+      ],
+      "id": "5493f240-4d4b-4b59-9149-fffca5d02aef",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "gcrvbjLclk1dCr0m",
+          "name": "Yesh - Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4728b802-4d34-46af-8121-e7ebab8604f5",
+              "leftValue": "={{ $json.row_number }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5568,
+        128
+      ],
+      "id": "7569aac4-e426-4648-9f4d-7167a41ea094",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "content": "For more results use as a Logged in user. -> allows the HTTP Request node to masquerade as your active browser session.\n\nStep 1: Extract the li_at Cookie\nThe li_at cookie is LinkedIn's primary session identifier.\n\nOpen LinkedIn in your browser and ensure you are logged in.\n\nRight-click anywhere and select Inspect (or press F12) to open Developer Tools.\n\nNavigate to the Application tab (it might be under a >> double-arrow icon).\n\nIn the left sidebar, expand Cookies and select https://www.linkedin.com.\n\nSearch for the cookie named li_at.\n\nDouble-click its Value and copy the entire long string of characters.\n\nOptional: If you use a specialized LinkedIn tool, you may also need the li_a cookie.\n\nStep 2: Configure n8n HTTP Request Node\nYou must add this cookie to the Headers of your request so LinkedIn recognizes the request as coming from your account.\n\nOpen your Fetch Jobs from LinkedIn node.\n\nUnder Authentication, ensure it is set to \"None\" (since we are using manual headers).\n\nClick Add Option and select Headers.\n\nIn the name field, enter: Cookie.\n\nIn the value field, paste the string you copied earlier in this exact format: li_at=YOUR_COPIED_VALUE_HERE;\n\nNote: Ensure there are no extra spaces before or after the string.\n\nEnsure your User-Agent header is also set to match a real browser (e.g., Mozilla/5.0...) to avoid being flagged as a bot.\n\nStep 3: Implement Cookie \"Caching\"\nSince cookies expire (typically every few months), you shouldn't hardcode them into every node.\n\nCentralized Storage: Create a Set Node at the very beginning of your workflow named Global Variables.\n\nVariable Name: session_cookie.\n\nValue: li_at=YOUR_VALUE_HERE;.\n\nUsage: In all subsequent HTTP Request nodes, set the Cookie header value to a dynamic expression: {{ $node[\"Global Variables\"].json.session_cookie }}.",
+        "height": 928,
+        "width": 880
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        5440,
+        -1008
+      ],
+      "typeVersion": 1,
+      "id": "1a957e56-95b9-4c57-9ac8-52f601a97089",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Set Predefined values and change it to a Automatic trigger",
+        "height": 80,
+        "width": 256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4368,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "c370f1ae-54ab-475d-a459-f2ac790a313e",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "Change the Score filter here",
+        "height": 80
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        6560,
+        32
+      ],
+      "typeVersion": 1,
+      "id": "9758fa46-b729-47cd-a6de-952f995ff22e",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "Wait time set for 20 secs",
+        "height": 80
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4208,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "8a0d856b-9d16-4481-8ca7-19f34f1ec0b7",
+      "name": "Sticky Note3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Fetch Job Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Filter": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Job Page": {
+      "main": [
+        [
+          {
+            "node": "Parse Job Attributes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Output": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create search URL": {
+      "main": [
+        [
+          {
+            "node": "Fetch Jobs from Linkedin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Job Links": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Create search URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Job Attributes": {
+      "main": [
+        [
+          {
+            "node": "Modify Job Attributes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modify Job Attributes": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Jobs from Linkedin": {
+      "main": [
+        [
+          {
+            "node": "Extract Job Links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Score Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "3f102e6c-641d-4378-9129-7d010ad44ffa",
+  "meta": {
+    "templateId": "6239",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c3b0c2c1f6fb56292d95027b8144b39db60e517dbc2b1ad51055aeb83947007c"
+  },
+  "id": "j26VMwK1ZbiFKT0yYQU7o",
+  "tags": []
+}
